@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XCP IM 管理后台</title>
+  <link rel="stylesheet" href="./admin.css">
+</head>
+<body>
+  <section id="login-view" class="auth-view hidden">
+    <form id="login-form" class="auth-card">
+      <h1>XCP IM 管理后台</h1>
+      <p class="muted">请使用管理员账号登录</p>
+      <label>用户名<input id="login-username" type="text" autocomplete="username" required></label>
+      <label>密码<input id="login-password" type="password" autocomplete="current-password" required></label>
+      <button type="submit" class="primary">登录</button>
+    </form>
+  </section>
+
+  <section id="password-view" class="auth-view hidden">
+    <form id="password-form" class="auth-card">
+      <h1>修改初始密码</h1>
+      <p class="muted">首次登录需要修改密码后才能进入后台</p>
+      <label>原密码<input id="password-old" type="password" autocomplete="current-password" required></label>
+      <label>新密码<input id="password-new" type="password" autocomplete="new-password" minlength="6" required></label>
+      <label>确认新密码<input id="password-confirm" type="password" autocomplete="new-password" minlength="6" required></label>
+      <button type="submit" class="primary">保存并进入</button>
+      <button type="button" id="password-logout" class="link-btn">退出登录</button>
+    </form>
+  </section>
+
+  <div id="app-view" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand">XCP IM<span>管理后台</span></div>
+      <nav id="nav"></nav>
+      <button id="logout-btn" class="link-btn logout">退出登录</button>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <h2 id="view-title">概览</h2>
+        <div id="admin-info" class="admin-info"></div>
+      </header>
+      <div id="content" class="content"></div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <div id="modal" class="modal hidden">
+    <div class="modal-card">
+      <h3 id="modal-title"></h3>
+      <div id="modal-body"></div>
+      <div class="modal-actions">
+        <button type="button" id="modal-cancel" class="ghost">取消</button>
+        <button type="button" id="modal-confirm" class="primary">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./admin.js"></script>
+</body>
+</html>

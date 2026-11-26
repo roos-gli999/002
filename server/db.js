@@ -299,6 +299,64 @@ function createDatabase(dataDir, dbPath) {
       created_at TEXT NOT NULL,
       PRIMARY KEY (moment_id, user_id)
     );
+
+    CREATE TABLE IF NOT EXISTS admins (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+      password_hash TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT 'admin',
+      must_change_password INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL,
+      last_login_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS admin_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      admin_id INTEGER,
+      admin_name TEXT NOT NULL DEFAULT '',
+      action TEXT NOT NULL,
+      target_type TEXT NOT NULL DEFAULT '',
+      target_id TEXT NOT NULL DEFAULT '',
+      detail_json TEXT NOT NULL DEFAULT '{}',
+      ip TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_admin_logs_created ON admin_logs(created_at DESC, id DESC);
+
+    CREATE TABLE IF NOT EXISTS reports (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      reporter_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      target_type TEXT NOT NULL DEFAULT 'user',
+      target_id TEXT NOT NULL DEFAULT '',
+      reason TEXT NOT NULL DEFAULT '',
+      description TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'resolved', 'dismissed')),
+      handled_by INTEGER,
+      handle_note TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      handled_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_reports_status ON reports(status, created_at DESC, id DESC);
+
+    CREATE TABLE IF NOT EXISTS sensitive_words (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      word TEXT NOT NULL UNIQUE,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS admin_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS admin_announcements (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      admin_id INTEGER,
+      title TEXT NOT NULL,
+      content TEXT NOT NULL,
+      sent_count INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    );
   `);
 
   const addedColumns = {
@@ -322,6 +380,14 @@ function createDatabase(dataDir, dbPath) {
       edited_at: 'TEXT',
       edited_by: 'INTEGER REFERENCES users(id)',
     },
+    users: {
+      is_banned: 'INTEGER NOT NULL DEFAULT 0',
+      ban_reason: "TEXT NOT NULL DEFAULT ''",
+      banned_at: 'TEXT',
+    },
+    moments: {
+      review_reason: "TEXT NOT NULL DEFAULT ''",
+    },
   };
   for (const [table, columns] of Object.entries(addedColumns)) {
     const existing = new Set(db.prepare(`PRAGMA table_info(${table})`).all().map((column) => column.name));
@@ -333,6 +399,8 @@ function createDatabase(dataDir, dbPath) {
     (id, name, preview_emoji, preview_file, sticker_files_json, is_built_in, sort_order)
     SELECT 'default', '默认表情', '😀', '', '[]', 1, 0
     WHERE NOT EXISTS (SELECT 1 FROM emoji_catalog WHERE id = 'default')`).run();
+  db.prepare(`INSERT INTO admin_settings (key, value) VALUES ('sensitive_mode', 'block')
+              ON CONFLICT(key) DO NOTHING`).run();
   return db;
 }
 

@@ -169,6 +169,7 @@ function createService(options = {}) {
   function verifyToken(token, ignoreExpiration = false) {
     try {
       const payload = jwt.verify(token, jwtSecret, { ignoreExpiration });
+      if (payload.scope === 'admin') throw new Error('admin token');
       const user = getUserById(db, Number(payload.sub));
       if (!user || user.uuid !== payload.uuid) throw new Error('user mismatch');
       if (payload.device_id) {
@@ -191,6 +192,7 @@ function createService(options = {}) {
     const token = bearerToken(req);
     if (!token) return next(new HttpError(401, '请先登录', 401));
     const { user, payload } = verifyToken(token);
+    if (user.is_banned) return next(new HttpError(403, '账号已被封禁', 403));
     req.user = user;
     req.tokenPayload = payload;
     if (payload.device_id) {
@@ -217,6 +219,97 @@ function createService(options = {}) {
 
   function asyncRoute(handler) {
     return (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
+  }
+
+  const adminUsername = String(options.adminUsername || process.env.ADMIN_USERNAME || 'admin').trim().slice(0, 64) || 'admin';
+  const adminPassword = String(options.adminPassword || process.env.ADMIN_PASSWORD || 'admin123456');
+
+  function adminView(row) {
+    if (!row) return null;
+    return {
+      id: row.id,
+      username: row.username,
+      role: row.role,
+      must_change_password: !!row.must_change_password,
+      created_at: row.created_at,
+      last_login_at: row.last_login_at,
+    };
+  }
+
+  function ensureDefaultAdmin() {
+    const existing = db.prepare('SELECT * FROM admins WHERE username = ? COLLATE NOCASE').get(adminUsername);
+    if (existing) return existing;
+    const timestamp = now();
+    const passwordHash = bcrypt.hashSync(adminPassword, 10);
+    db.prepare(`INSERT INTO admins (username, password_hash, role, must_change_password, created_at)
+                VALUES (?, ?, 'admin', 1, ?)`).run(adminUsername, passwordHash, timestamp);
+    return db.prepare('SELECT * FROM admins WHERE username = ? COLLATE NOCASE').get(adminUsername);
+  }
+
+  ensureDefaultAdmin();
+
+  function issueAdminToken(admin) {
+    return jwt.sign(
+      { scope: 'admin', username: admin.username, role: admin.role },
+      jwtSecret,
+      { subject: String(admin.id), expiresIn: '12h' },
+    );
+  }
+
+  function adminAuth(req, _res, next) {
+    const token = bearerToken(req);
+    if (!token) return next(new HttpError(401, '请先登录管理后台', 401));
+    let payload;
+    try {
+      payload = jwt.verify(token, jwtSecret);
+    } catch {
+      return next(new HttpError(401, '管理登录已过期，请重新登录', 401));
+    }
+    if (payload.scope !== 'admin') return next(new HttpError(401, '需要管理员权限', 401));
+    const admin = db.prepare('SELECT * FROM admins WHERE id = ?').get(Number(payload.sub));
+    if (!admin) return next(new HttpError(401, '管理员不存在', 401));
+    req.admin = admin;
+    next();
+  }
+
+  function recordAdminLog(req, action, targetType, targetId, detail) {
+    db.prepare(`INSERT INTO admin_logs
+      (admin_id, admin_name, action, target_type, target_id, detail_json, ip, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(req.admin?.id ?? null, req.admin?.username || '', action,
+        String(targetType || ''), String(targetId ?? ''), JSON.stringify(detail || {}),
+        String(req.ip || '').slice(0, 80), now());
+  }
+
+  function sensitiveWordList() {
+    return db.prepare('SELECT word FROM sensitive_words ORDER BY length(word) DESC, id').all()
+      .map((row) => row.word)
+      .filter(Boolean);
+  }
+
+  function sensitiveMode() {
+    const row = db.prepare("SELECT value FROM admin_settings WHERE key = 'sensitive_mode'").get();
+    return row?.value === 'review' ? 'review' : 'block';
+  }
+
+  function filterSensitiveText(text) {
+    const value = String(text ?? '');
+    if (!value) return value;
+    const words = sensitiveWordList();
+    if (!words.length) return value;
+    const hits = words.filter((word) => value.includes(word));
+    if (!hits.length) return value;
+    if (sensitiveMode() === 'block') throw new HttpError(400, '内容包含敏感词');
+    return hits.reduce((result, word) => result.split(word).join('***'), value);
+  }
+
+  function filterSensitiveContent(content) {
+    if (typeof content === 'string') return filterSensitiveText(content);
+    if (!content || typeof content !== 'object') return content;
+    const result = { ...content };
+    if (typeof result.text === 'string') result.text = filterSensitiveText(result.text);
+    else if (typeof result.content === 'string') result.content = filterSensitiveText(result.content);
+    return result;
   }
 
   function membership(chatId, userId) {
@@ -624,6 +717,7 @@ function createService(options = {}) {
     if (!user || !(await bcrypt.compare(password, user.password_hash))) {
       throw new HttpError(401, '用户名或密码错误', 401);
     }
+    if (user.is_banned) throw new HttpError(403, '账号已被封禁', 403);
     recordDevice(user, req.body, req.ip);
     const token = issueToken(user, req.body);
     ok(res, { token, access_token: token, user: serializeUser(user) });
@@ -707,6 +801,22 @@ function createService(options = {}) {
   });
 
   api.get('/user/me', (req, res) => ok(res, serializeUser(req.user)));
+
+  api.post('/report', (req, res) => {
+    const targetType = String(req.body?.target_type || 'user').trim().toLowerCase();
+    if (!['user', 'group', 'chat', 'message', 'moment'].includes(targetType)) {
+      throw new HttpError(400, '举报对象类型无效');
+    }
+    const targetId = requireString(req.body?.target_id, '举报对象', 200);
+    const reason = requireString(req.body?.reason, '举报原因', 200);
+    const description = String(req.body?.description || '').trim().slice(0, 2000);
+    const timestamp = now();
+    const result = db.prepare(`INSERT INTO reports
+      (reporter_id, target_type, target_id, reason, description, status, created_at)
+      VALUES (?, ?, ?, ?, ?, 'pending', ?)`)
+      .run(req.user.id, targetType, targetId, reason, description, timestamp);
+    ok(res, { id: Number(result.lastInsertRowid), status: 'pending', created_at: timestamp });
+  });
   const preferenceFields = [
     'last_seen_visibility', 'phone_visibility', 'group_invite_permission',
     'allow_phone_search', 'allow_short_id_search', 'device_lock_enabled',
@@ -1270,6 +1380,24 @@ function createService(options = {}) {
     });
   });
 
+  api.post('/moment/publish', (req, res) => {
+    const rawContent = String(req.body?.content ?? '').trim();
+    if (rawContent.length > 5000) throw new HttpError(400, '动态内容过长');
+    const mediaUrls = Array.isArray(req.body?.media_urls) ? req.body.media_urls.slice(0, 20).map(String) : [];
+    const topics = Array.isArray(req.body?.topics) ? req.body.topics.slice(0, 20).map((topic) => String(topic).slice(0, 50)) : [];
+    if (!rawContent && !mediaUrls.length) throw new HttpError(400, '动态内容不能为空');
+    const content = filterSensitiveText(rawContent);
+    const contentType = Number(req.body?.content_type || 1);
+    const timestamp = now();
+    const result = db.prepare(`INSERT INTO moments
+      (user_id, content, content_type, media_urls_json, video_thumbnail, topics_json, status, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, 1, ?)`)
+      .run(req.user.id, content, Number.isInteger(contentType) ? contentType : 1,
+        JSON.stringify(mediaUrls), String(req.body?.video_thumbnail || '').slice(0, 2048),
+        JSON.stringify(topics), timestamp);
+    ok(res, serializeMoment(momentRow(Number(result.lastInsertRowid), req.user.id)));
+  });
+
   api.get('/moment/:id', (req, res) => {
     const moment = momentRow(req.params.id, req.user.id);
     ok(res, { ...serializeMoment(moment), moment: serializeMoment(moment) });
@@ -1304,7 +1432,7 @@ function createService(options = {}) {
 
   api.post('/moment/:id/comment', (req, res) => {
     const moment = momentRow(req.params.id, req.user.id);
-    const content = requireString(req.body?.content, '评论内容', 2000);
+    const content = filterSensitiveText(requireString(req.body?.content, '评论内容', 2000));
     let parentId = null;
     if (req.body?.parent_id != null && req.body.parent_id !== '') {
       parentId = Number(req.body.parent_id);
@@ -1790,7 +1918,8 @@ function createService(options = {}) {
     if (chat.type !== 1 && !chat.can_send_links && !isManager && /(?:https?:\/\/|www\.)/i.test(plainText)) {
       throw new HttpError(403, '当前会话不允许发送链接');
     }
-    const contentJson = JSON.stringify(content);
+    const filteredContent = filterSensitiveContent(content);
+    const contentJson = JSON.stringify(filteredContent);
     const replyToJson = body.reply_to == null ? null : JSON.stringify(body.reply_to);
     const e2eeJson = body.e2ee == null ? null : JSON.stringify(body.e2ee);
     const mentions = Array.isArray(body.mentions) ? body.mentions.slice(0, 100).map(String) : [];
@@ -2140,6 +2269,645 @@ function createService(options = {}) {
       });
     });
   });
+
+  const adminDir = options.adminDir || path.join(__dirname, '..', 'admin');
+  if (fs.existsSync(adminDir)) {
+    app.use('/admin', express.static(adminDir, { index: 'index.html', maxAge: 0 }));
+    app.get(['/admin', '/admin/*'], (_req, res) => {
+      res.sendFile(path.join(adminDir, 'index.html'));
+    });
+  }
+
+  function csvEscape(value) {
+    const text = value == null ? '' : String(value);
+    return `"${text.replace(/"/g, '""')}"`;
+  }
+
+  function sendCsv(res, filename, header, rows) {
+    const lines = [header, ...rows].map((cells) => cells.map(csvEscape).join(','));
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(`\uFEFF${lines.join('\r\n')}`);
+  }
+
+  function startOfDay(date = new Date()) {
+    const copy = new Date(date.getTime());
+    copy.setHours(0, 0, 0, 0);
+    return copy;
+  }
+
+  function findAdminUser(ref) {
+    const user = getUserByRef(db, ref);
+    if (!user) throw new HttpError(404, '用户不存在');
+    return user;
+  }
+
+  function adminUserView(user) {
+    return {
+      id: user.id,
+      uuid: user.uuid,
+      username: user.username,
+      nickname: user.nickname,
+      avatar: user.avatar,
+      phone: user.phone,
+      bio: user.bio,
+      created_at: user.created_at,
+      updated_at: user.updated_at,
+      is_banned: !!user.is_banned,
+      ban_reason: user.ban_reason || '',
+      banned_at: user.banned_at || null,
+    };
+  }
+
+  function reportTargetSummary(targetType, targetId) {
+    if (targetType === 'user') {
+      const user = getUserByRef(db, targetId);
+      return user ? `${user.nickname} (@${user.username})` : targetId;
+    }
+    if (targetType === 'group' || targetType === 'chat') {
+      const chat = db.prepare('SELECT id, name FROM chats WHERE id = ?').get(targetId);
+      return chat ? (chat.name || chat.id) : targetId;
+    }
+    if (targetType === 'message') {
+      const message = db.prepare('SELECT content_json FROM messages WHERE msg_id = ? ORDER BY id DESC LIMIT 1').get(targetId);
+      return message ? messagePreview(1, parseJson(message.content_json, {}), false).slice(0, 120) : targetId;
+    }
+    if (targetType === 'moment') {
+      const moment = db.prepare('SELECT content FROM moments WHERE id = ?').get(Number(targetId));
+      return moment ? String(moment.content || '').slice(0, 120) : targetId;
+    }
+    return targetId;
+  }
+
+  const adminApi = express.Router();
+
+  adminApi.post('/auth/login', asyncRoute(async (req, res) => {
+    const username = requireString(req.body?.username, '管理员用户名', 64);
+    const password = String(req.body?.password || '');
+    const admin = db.prepare('SELECT * FROM admins WHERE username = ? COLLATE NOCASE').get(username);
+    if (!admin || !(await bcrypt.compare(password, admin.password_hash))) {
+      throw new HttpError(401, '用户名或密码错误', 401);
+    }
+    db.prepare('UPDATE admins SET last_login_at = ? WHERE id = ?').run(now(), admin.id);
+    const token = issueAdminToken(admin);
+    const refreshed = db.prepare('SELECT * FROM admins WHERE id = ?').get(admin.id);
+    ok(res, { token, access_token: token, admin: adminView(refreshed) });
+  }));
+
+  adminApi.use(adminAuth);
+
+  adminApi.get('/auth/me', (req, res) => ok(res, adminView(req.admin)));
+
+  adminApi.post('/auth/password', asyncRoute(async (req, res) => {
+    const oldPassword = String(req.body?.old_password || '');
+    const newPassword = String(req.body?.new_password || '');
+    if (newPassword.length < 6 || newPassword.length > 128) {
+      throw new HttpError(400, '新密码长度应为 6-128 个字符');
+    }
+    if (!(await bcrypt.compare(oldPassword, req.admin.password_hash))) {
+      throw new HttpError(400, '原密码错误');
+    }
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    db.prepare('UPDATE admins SET password_hash = ?, must_change_password = 0 WHERE id = ?')
+      .run(passwordHash, req.admin.id);
+    recordAdminLog(req, 'admin.password_change', 'admin', req.admin.id, {});
+    ok(res, { changed: true });
+  }));
+
+  adminApi.get('/stats/overview', (req, res) => {
+    const todayStart = startOfDay().toISOString();
+    const count = (sql, ...params) => db.prepare(sql).get(...params).count;
+    let onlineConnections = 0;
+    for (const sockets of clients.values()) onlineConnections += sockets.size;
+    ok(res, {
+      users: count('SELECT COUNT(*) AS count FROM users'),
+      today_users: count('SELECT COUNT(*) AS count FROM users WHERE created_at >= ?', todayStart),
+      groups: count('SELECT COUNT(*) AS count FROM chats WHERE type IN (2, 3)'),
+      messages: count('SELECT COUNT(*) AS count FROM messages'),
+      today_messages: count('SELECT COUNT(*) AS count FROM messages WHERE created_at >= ?', todayStart),
+      moments: count('SELECT COUNT(*) AS count FROM moments'),
+      pending_reports: count("SELECT COUNT(*) AS count FROM reports WHERE status = 'pending'"),
+      online_connections: onlineConnections,
+      online_users: clients.size,
+    });
+  });
+
+  adminApi.get('/stats/trend', (req, res) => {
+    const requested = Number.parseInt(req.query.days || '7', 10) || 7;
+    const days = Math.min(90, Math.max(1, requested));
+    const list = [];
+    for (let index = days - 1; index >= 0; index -= 1) {
+      const dayStart = startOfDay(new Date(Date.now() - index * 86400000));
+      const nextStart = new Date(dayStart.getTime() + 86400000);
+      const startIso = dayStart.toISOString();
+      const endIso = nextStart.toISOString();
+      list.push({
+        date: startIso.slice(0, 10),
+        new_users: db.prepare('SELECT COUNT(*) AS count FROM users WHERE created_at >= ? AND created_at < ?')
+          .get(startIso, endIso).count,
+        new_messages: db.prepare('SELECT COUNT(*) AS count FROM messages WHERE created_at >= ? AND created_at < ?')
+          .get(startIso, endIso).count,
+      });
+    }
+    ok(res, { days, list, trend: list });
+  });
+
+  adminApi.get('/users', (req, res) => {
+    const { page, pageSize, offset } = pagination(req.query, 20, 200);
+    const keyword = String(req.query.keyword || '').trim();
+    const status = String(req.query.status || 'all').toLowerCase();
+    const conditions = [];
+    const params = [];
+    if (keyword) {
+      const pattern = likePattern(keyword);
+      conditions.push(`(uuid LIKE ? ESCAPE '\\' OR username LIKE ? ESCAPE '\\' OR nickname LIKE ? ESCAPE '\\')`);
+      params.push(pattern, pattern, pattern);
+    }
+    if (status === 'banned') conditions.push('is_banned = 1');
+    else if (status === 'active') conditions.push('is_banned = 0');
+    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+    const total = db.prepare(`SELECT COUNT(*) AS count FROM users ${where}`).get(...params).count;
+    const rows = db.prepare(`SELECT * FROM users ${where} ORDER BY id DESC LIMIT ? OFFSET ?`)
+      .all(...params, pageSize, offset);
+    ok(res, { list: rows.map(adminUserView), total, page, page_size: pageSize });
+  });
+
+  adminApi.get('/users/:id', (req, res) => {
+    const user = findAdminUser(req.params.id);
+    ok(res, {
+      ...adminUserView(user),
+      message_count: db.prepare('SELECT COUNT(*) AS count FROM messages WHERE sender_id = ?').get(user.id).count,
+      chat_count: db.prepare('SELECT COUNT(*) AS count FROM chat_members WHERE user_id = ?').get(user.id).count,
+      device_count: db.prepare('SELECT COUNT(*) AS count FROM devices WHERE user_id = ? AND revoked_at IS NULL')
+        .get(user.id).count,
+      moment_count: db.prepare('SELECT COUNT(*) AS count FROM moments WHERE user_id = ?').get(user.id).count,
+      contact_count: db.prepare('SELECT COUNT(*) AS count FROM contacts WHERE user_id = ?').get(user.id).count,
+    });
+  });
+
+  adminApi.post('/users/:id/ban', (req, res) => {
+    const user = findAdminUser(req.params.id);
+    const reason = String(req.body?.reason || '').trim().slice(0, 200);
+    db.prepare('UPDATE users SET is_banned = 1, ban_reason = ?, banned_at = ?, updated_at = ? WHERE id = ?')
+      .run(reason, now(), now(), user.id);
+    recordAdminLog(req, 'user.ban', 'user', user.uuid, { reason });
+    sendToUser(user.id, 'account_banned', { reason });
+    ok(res, { ...adminUserView(getUserById(db, user.id)), banned: true });
+  });
+
+  adminApi.post('/users/:id/unban', (req, res) => {
+    const user = findAdminUser(req.params.id);
+    db.prepare(`UPDATE users SET is_banned = 0, ban_reason = '', banned_at = NULL, updated_at = ? WHERE id = ?`)
+      .run(now(), user.id);
+    recordAdminLog(req, 'user.unban', 'user', user.uuid, {});
+    ok(res, { ...adminUserView(getUserById(db, user.id)), banned: false });
+  });
+
+  adminApi.get('/groups', (req, res) => {
+    const { page, pageSize, offset } = pagination(req.query, 20, 200);
+    const keyword = String(req.query.keyword || '').trim();
+    const conditions = ['c.type IN (2, 3)'];
+    const params = [];
+    if (keyword) {
+      const pattern = likePattern(keyword);
+      conditions.push(`(c.name LIKE ? ESCAPE '\\' OR c.username LIKE ? ESCAPE '\\' OR c.id LIKE ? ESCAPE '\\')`);
+      params.push(pattern, pattern, pattern);
+    }
+    const where = `WHERE ${conditions.join(' AND ')}`;
+    const total = db.prepare(`SELECT COUNT(*) AS count FROM chats c ${where}`).get(...params).count;
+    const rows = db.prepare(`SELECT c.*, owner.uuid AS owner_uuid, owner.nickname AS owner_name,
+        (SELECT COUNT(*) FROM chat_members cm WHERE cm.chat_id = c.id) AS member_count
+      FROM chats c LEFT JOIN users owner ON owner.id = c.owner_id
+      ${where} ORDER BY c.created_at DESC, c.id DESC LIMIT ? OFFSET ?`)
+      .all(...params, pageSize, offset);
+    ok(res, {
+      list: rows.map((chat) => ({
+        id: chat.id,
+        chat_id: chat.id,
+        type: chat.type,
+        name: chat.name,
+        username: chat.username,
+        description: chat.description,
+        avatar: chat.avatar,
+        owner_uuid: chat.owner_uuid || '',
+        owner_name: chat.owner_name || '',
+        member_count: chat.member_count,
+        is_public: !!chat.is_public,
+        last_msg_seq: chat.last_msg_seq,
+        created_at: chat.created_at,
+        updated_at: chat.updated_at,
+      })),
+      total,
+      page,
+      page_size: pageSize,
+    });
+  });
+
+  adminApi.get('/groups/:id', (req, res) => {
+    const chat = db.prepare('SELECT * FROM chats WHERE id = ?').get(String(req.params.id));
+    if (!chat) throw new HttpError(404, '群组不存在');
+    const owner = getUserById(db, chat.owner_id);
+    const members = db.prepare(`SELECT u.*, cm.role, cm.joined_at FROM chat_members cm
+                                JOIN users u ON u.id = cm.user_id
+                                WHERE cm.chat_id = ? ORDER BY cm.role DESC, u.id`).all(chat.id);
+    ok(res, {
+      id: chat.id,
+      chat_id: chat.id,
+      type: chat.type,
+      name: chat.name,
+      username: chat.username,
+      description: chat.description,
+      avatar: chat.avatar,
+      owner_uuid: owner?.uuid || '',
+      owner_name: owner?.nickname || '',
+      is_public: !!chat.is_public,
+      member_count: members.length,
+      last_msg_seq: chat.last_msg_seq,
+      created_at: chat.created_at,
+      message_count: db.prepare('SELECT COUNT(*) AS count FROM messages WHERE chat_id = ?').get(chat.id).count,
+      members: members.map((member) => ({
+        user_id: member.uuid,
+        uuid: member.uuid,
+        username: member.username,
+        nickname: member.nickname,
+        avatar: member.avatar,
+        role: member.role,
+        joined_at: member.joined_at,
+      })),
+    });
+  });
+
+  adminApi.post('/groups/:id/dissolve', (req, res) => {
+    const chat = db.prepare('SELECT * FROM chats WHERE id = ?').get(String(req.params.id));
+    if (!chat) throw new HttpError(404, '群组不存在');
+    if (chat.type === 1) throw new HttpError(400, '单聊不能解散');
+    broadcastChat(chat.id, 'chat_deleted', { chat_id: chat.id, operator_id: 'admin' });
+    db.prepare('DELETE FROM chats WHERE id = ?').run(chat.id);
+    recordAdminLog(req, 'group.dissolve', 'group', chat.id, { name: chat.name });
+    ok(res, { deleted: true, chat_id: chat.id });
+  });
+
+  adminApi.get('/messages', (req, res) => {
+    const { page, pageSize, offset } = pagination(req.query, 20, 200);
+    const chatId = String(req.query.chat_id || '').trim();
+    const keyword = String(req.query.keyword || '').trim();
+    const conditions = [];
+    const params = [];
+    if (chatId) {
+      conditions.push('m.chat_id = ?');
+      params.push(chatId);
+    }
+    if (keyword) {
+      conditions.push(`m.content_json LIKE ? ESCAPE '\\'`);
+      params.push(likePattern(keyword));
+    }
+    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+    const total = db.prepare(`SELECT COUNT(*) AS count FROM messages m ${where}`).get(...params).count;
+    const rows = db.prepare(`${MESSAGE_SELECT} ${where} ORDER BY m.id DESC LIMIT ? OFFSET ?`)
+      .all(...params, pageSize, offset);
+    ok(res, {
+      list: rows.map((row) => ({
+        id: row.id,
+        msg_id: row.msg_id,
+        chat_id: row.chat_id,
+        seq: row.seq,
+        sender_id: row.sender_uuid,
+        sender_name: row.sender_name,
+        type: row.type,
+        content: parseJson(row.content_json, {}),
+        text: messagePreview(row.type, parseJson(row.content_json, {}), !!row.revoked_at),
+        created_at: row.created_at,
+        is_revoked: !!row.revoked_at,
+      })),
+      total,
+      page,
+      page_size: pageSize,
+    });
+  });
+
+  adminApi.post('/messages/:id/revoke', (req, res) => {
+    const reference = String(req.params.id);
+    const message = /^\d+$/.test(reference)
+      ? db.prepare('SELECT * FROM messages WHERE id = ?').get(Number(reference))
+      : db.prepare('SELECT * FROM messages WHERE msg_id = ? ORDER BY id DESC LIMIT 1').get(reference);
+    if (!message) throw new HttpError(404, '消息不存在');
+    if (!message.revoked_at) {
+      db.prepare('UPDATE messages SET revoked_at = ?, revoked_by = NULL WHERE id = ?').run(now(), message.id);
+      broadcastChat(message.chat_id, 'message_revoked', {
+        chat_id: message.chat_id,
+        msg_id: message.msg_id,
+        revoked_by: 'admin',
+        operator_id: 'admin',
+      });
+    }
+    recordAdminLog(req, 'message.revoke', 'message', message.msg_id, { chat_id: message.chat_id });
+    ok(res, { revoked: true, chat_id: message.chat_id, msg_id: message.msg_id });
+  });
+
+  adminApi.get('/moments', (req, res) => {
+    const { page, pageSize, offset } = pagination(req.query, 20, 200);
+    const status = String(req.query.status || 'all').toLowerCase();
+    const conditions = [];
+    const params = [];
+    if (status === 'pending') conditions.push('m.status = 0');
+    else if (status === 'approved' || status === '1') conditions.push('m.status = 1');
+    else if (status === 'rejected' || status === '2') conditions.push('m.status = 2');
+    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+    const total = db.prepare(`SELECT COUNT(*) AS count FROM moments m ${where}`).get(...params).count;
+    const rows = db.prepare(`SELECT m.*, u.uuid AS user_uuid, u.nickname AS user_name, u.avatar AS user_avatar,
+        (SELECT COUNT(*) FROM moment_likes ml WHERE ml.moment_id = m.id) AS like_count,
+        (SELECT COUNT(*) FROM moment_comments mc WHERE mc.moment_id = m.id) AS comment_count
+      FROM moments m JOIN users u ON u.id = m.user_id
+      ${where} ORDER BY m.id DESC LIMIT ? OFFSET ?`).all(...params, pageSize, offset);
+    ok(res, {
+      list: rows.map((row) => ({
+        id: row.id,
+        user_id: row.user_uuid,
+        user_name: row.user_name,
+        user_avatar: row.user_avatar,
+        content: row.content,
+        content_type: row.content_type,
+        media_urls: parseJson(row.media_urls_json, []),
+        topics: parseJson(row.topics_json, []),
+        like_count: row.like_count,
+        comment_count: row.comment_count,
+        status: row.status,
+        review_reason: row.review_reason,
+        created_at: row.created_at,
+      })),
+      total,
+      page,
+      page_size: pageSize,
+    });
+  });
+
+  adminApi.post('/moments/:id/review', (req, res) => {
+    const momentId = Number(req.params.id);
+    if (!Number.isInteger(momentId)) throw new HttpError(400, '动态 ID 无效');
+    const moment = db.prepare('SELECT * FROM moments WHERE id = ?').get(momentId);
+    if (!moment) throw new HttpError(404, '动态不存在');
+    const action = String(req.body?.action || '').toLowerCase();
+    if (!['approve', 'reject'].includes(action)) throw new HttpError(400, 'action 应为 approve 或 reject');
+    const reason = String(req.body?.reason || '').trim().slice(0, 500);
+    const statusValue = action === 'approve' ? 1 : 2;
+    db.prepare('UPDATE moments SET status = ?, review_reason = ? WHERE id = ?').run(statusValue, reason, moment.id);
+    recordAdminLog(req, `moment.${action}`, 'moment', moment.id, { reason });
+    ok(res, { id: moment.id, status: statusValue, review_reason: reason });
+  });
+
+  adminApi.get('/reports', (req, res) => {
+    const { page, pageSize, offset } = pagination(req.query, 20, 200);
+    const status = String(req.query.status || 'all').toLowerCase();
+    const conditions = [];
+    const params = [];
+    if (['pending', 'resolved', 'dismissed'].includes(status)) {
+      conditions.push('r.status = ?');
+      params.push(status);
+    }
+    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+    const total = db.prepare(`SELECT COUNT(*) AS count FROM reports r ${where}`).get(...params).count;
+    const rows = db.prepare(`SELECT r.*, u.uuid AS reporter_uuid, u.nickname AS reporter_name
+      FROM reports r JOIN users u ON u.id = r.reporter_id
+      ${where} ORDER BY r.id DESC LIMIT ? OFFSET ?`).all(...params, pageSize, offset);
+    ok(res, {
+      list: rows.map((row) => ({
+        id: row.id,
+        reporter: { user_id: row.reporter_uuid, nickname: row.reporter_name },
+        reporter_id: row.reporter_uuid,
+        reporter_name: row.reporter_name,
+        target_type: row.target_type,
+        target_id: row.target_id,
+        target_summary: reportTargetSummary(row.target_type, row.target_id),
+        reason: row.reason,
+        description: row.description,
+        status: row.status,
+        handle_note: row.handle_note,
+        handled_by: row.handled_by,
+        created_at: row.created_at,
+        handled_at: row.handled_at,
+      })),
+      total,
+      page,
+      page_size: pageSize,
+    });
+  });
+
+  adminApi.post('/reports/:id/resolve', (req, res) => {
+    const reportId = Number(req.params.id);
+    if (!Number.isInteger(reportId)) throw new HttpError(400, '举报 ID 无效');
+    const report = db.prepare('SELECT * FROM reports WHERE id = ?').get(reportId);
+    if (!report) throw new HttpError(404, '举报不存在');
+    const action = String(req.body?.action || 'resolve').toLowerCase();
+    if (!['resolve', 'dismiss'].includes(action)) throw new HttpError(400, 'action 应为 resolve 或 dismiss');
+    const statusValue = action === 'resolve' ? 'resolved' : 'dismissed';
+    const note = String(req.body?.note || '').trim().slice(0, 1000);
+    db.prepare(`UPDATE reports SET status = ?, handled_by = ?, handle_note = ?, handled_at = ? WHERE id = ?`)
+      .run(statusValue, req.admin.id, note, now(), report.id);
+    recordAdminLog(req, `report.${action}`, 'report', report.id, { note });
+    ok(res, { id: report.id, status: statusValue, handle_note: note });
+  });
+
+  adminApi.get('/sensitive-words', (req, res) => {
+    const list = db.prepare('SELECT * FROM sensitive_words ORDER BY id').all()
+      .map((row) => ({ id: row.id, word: row.word, created_at: row.created_at }));
+    ok(res, { list, total: list.length });
+  });
+
+  adminApi.post('/sensitive-words', (req, res) => {
+    const input = Array.isArray(req.body?.words)
+      ? req.body.words
+      : req.body?.word != null ? [req.body.word] : [];
+    const words = [...new Set(input.map((word) => String(word ?? '').trim()).filter(Boolean))]
+      .slice(0, 500)
+      .map((word) => word.slice(0, 100));
+    if (!words.length) throw new HttpError(400, '敏感词不能为空');
+    const timestamp = now();
+    const added = [];
+    for (const word of words) {
+      const result = db.prepare('INSERT INTO sensitive_words (word, created_at) VALUES (?, ?) ON CONFLICT(word) DO NOTHING')
+        .run(word, timestamp);
+      if (result.changes) added.push(word);
+    }
+    recordAdminLog(req, 'sensitive.create', 'sensitive_word', '', { words: added });
+    const list = db.prepare('SELECT * FROM sensitive_words ORDER BY id').all()
+      .map((row) => ({ id: row.id, word: row.word, created_at: row.created_at }));
+    ok(res, { added, list, total: list.length });
+  });
+
+  adminApi.delete('/sensitive-words/:id', (req, res) => {
+    const wordId = Number(req.params.id);
+    if (!Number.isInteger(wordId)) throw new HttpError(400, '敏感词 ID 无效');
+    const row = db.prepare('SELECT * FROM sensitive_words WHERE id = ?').get(wordId);
+    if (!row) throw new HttpError(404, '敏感词不存在');
+    db.prepare('DELETE FROM sensitive_words WHERE id = ?').run(wordId);
+    recordAdminLog(req, 'sensitive.delete', 'sensitive_word', row.word, {});
+    ok(res, { deleted: true, id: wordId, word: row.word });
+  });
+
+  adminApi.get('/settings', (req, res) => {
+    ok(res, { sensitive_mode: sensitiveMode() });
+  });
+
+  adminApi.put('/settings', (req, res) => {
+    const mode = String(req.body?.sensitive_mode || '').toLowerCase();
+    if (!['block', 'review'].includes(mode)) throw new HttpError(400, 'sensitive_mode 应为 block 或 review');
+    db.prepare(`INSERT INTO admin_settings (key, value) VALUES ('sensitive_mode', ?)
+                ON CONFLICT(key) DO UPDATE SET value = excluded.value`).run(mode);
+    recordAdminLog(req, 'settings.update', 'settings', 'sensitive_mode', { value: mode });
+    ok(res, { sensitive_mode: sensitiveMode() });
+  });
+
+  function ensureSystemUser() {
+    const existing = db.prepare("SELECT * FROM users WHERE username = 'system' COLLATE NOCASE").get();
+    if (existing) {
+      if (existing.is_banned) db.prepare("UPDATE users SET is_banned = 0, ban_reason = '', banned_at = NULL WHERE id = ?").run(existing.id);
+      return getUserById(db, existing.id);
+    }
+    const timestamp = now();
+    const uuid = crypto.randomUUID();
+    const passwordHash = bcrypt.hashSync(crypto.randomBytes(24).toString('hex'), 10);
+    const result = db.prepare(`INSERT INTO users
+      (uuid, username, password_hash, nickname, created_at, updated_at, is_banned)
+      VALUES (?, 'system', ?, '系统通知', ?, ?, 0)`)
+      .run(uuid, passwordHash, timestamp, timestamp);
+    return getUserById(db, Number(result.lastInsertRowid));
+  }
+
+  function sendSystemAnnouncement(systemUser, title, content) {
+    const text = `【公告】${title}\n${content}`;
+    const recipients = db.prepare('SELECT id FROM users WHERE is_banned = 0 AND id <> ?').all(systemUser.id);
+    let sent = 0;
+    for (const recipient of recipients) {
+      const directKey = [systemUser.id, recipient.id].sort((a, b) => a - b).join(':');
+      let chat = db.prepare('SELECT * FROM chats WHERE direct_key = ?').get(directKey);
+      const timestamp = now();
+      if (!chat) {
+        const chatId = crypto.randomUUID();
+        db.prepare(`INSERT INTO chats
+          (id, type, name, description, avatar, owner_id, direct_key, is_public, join_approval,
+           can_send_message, can_send_media, can_send_links, can_add_members, can_pin_messages,
+           member_protection, created_at, updated_at)
+          VALUES (?, 1, '', '', '', ?, ?, 0, 0, 1, 1, 1, 1, 0, 0, ?, ?)`)
+          .run(chatId, systemUser.id, directKey, timestamp, timestamp);
+        db.prepare('INSERT INTO chat_members (chat_id, user_id, role, joined_at) VALUES (?, ?, 1, ?)')
+          .run(chatId, systemUser.id, timestamp);
+        db.prepare('INSERT INTO chat_members (chat_id, user_id, role, joined_at) VALUES (?, ?, 1, ?)')
+          .run(chatId, recipient.id, timestamp);
+        chat = db.prepare('SELECT * FROM chats WHERE id = ?').get(chatId);
+      }
+      db.prepare(`INSERT INTO chat_members (chat_id, user_id, role, joined_at) VALUES (?, ?, 1, ?)
+                  ON CONFLICT(chat_id, user_id) DO NOTHING`).run(chat.id, systemUser.id, timestamp);
+      db.prepare(`INSERT INTO chat_members (chat_id, user_id, role, joined_at) VALUES (?, ?, 1, ?)
+                  ON CONFLICT(chat_id, user_id) DO NOTHING`).run(chat.id, recipient.id, timestamp);
+      const msgId = crypto.randomUUID();
+      const row = transaction(db, () => {
+        const updated = db.prepare(`UPDATE chats SET last_msg_seq = last_msg_seq + 1, updated_at = ?
+                                    WHERE id = ? RETURNING last_msg_seq`).get(timestamp, chat.id);
+        db.prepare(`INSERT INTO messages
+          (msg_id, chat_id, seq, sender_id, type, content_json, mentions_json, created_at)
+          VALUES (?, ?, ?, ?, 1, ?, '[]', ?)`)
+          .run(msgId, chat.id, updated.last_msg_seq, systemUser.id, JSON.stringify({ text }), timestamp);
+        db.prepare('UPDATE chat_members SET unread_count = unread_count + 1, is_hidden = 0 WHERE chat_id = ? AND user_id = ?')
+          .run(chat.id, recipient.id);
+        return db.prepare(`${MESSAGE_SELECT} WHERE m.chat_id = ? AND m.seq = ?`).get(chat.id, updated.last_msg_seq);
+      });
+      sent += 1;
+      broadcastMessage(row);
+    }
+    return sent;
+  }
+
+  adminApi.get('/announcements', (req, res) => {
+    const { page, pageSize, offset } = pagination(req.query, 20, 200);
+    const total = db.prepare('SELECT COUNT(*) AS count FROM admin_announcements').get().count;
+    const rows = db.prepare(`SELECT * FROM admin_announcements ORDER BY id DESC LIMIT ? OFFSET ?`)
+      .all(pageSize, offset);
+    ok(res, {
+      list: rows.map((row) => ({
+        id: row.id,
+        admin_id: row.admin_id,
+        title: row.title,
+        content: row.content,
+        sent_count: row.sent_count,
+        created_at: row.created_at,
+      })),
+      total,
+      page,
+      page_size: pageSize,
+    });
+  });
+
+  adminApi.post('/announcements', (req, res) => {
+    const title = requireString(req.body?.title, '公告标题', 100);
+    const content = requireString(req.body?.content, '公告内容', 5000);
+    const systemUser = ensureSystemUser();
+    const timestamp = now();
+    const sentCount = sendSystemAnnouncement(systemUser, title, content);
+    const result = db.prepare(`INSERT INTO admin_announcements (admin_id, title, content, sent_count, created_at)
+      VALUES (?, ?, ?, ?, ?)`).run(req.admin.id, title, content, sentCount, timestamp);
+    recordAdminLog(req, 'announcement.send', 'announcement', Number(result.lastInsertRowid), { title, sent_count: sentCount });
+    ok(res, {
+      id: Number(result.lastInsertRowid),
+      title,
+      content,
+      sent_count: sentCount,
+      created_at: timestamp,
+    });
+  });
+
+  adminApi.get('/logs', (req, res) => {
+    const { page, pageSize, offset } = pagination(req.query, 20, 200);
+    const total = db.prepare('SELECT COUNT(*) AS count FROM admin_logs').get().count;
+    const rows = db.prepare('SELECT * FROM admin_logs ORDER BY id DESC LIMIT ? OFFSET ?').all(pageSize, offset);
+    ok(res, {
+      list: rows.map((row) => ({
+        id: row.id,
+        admin_id: row.admin_id,
+        admin_name: row.admin_name,
+        action: row.action,
+        target_type: row.target_type,
+        target_id: row.target_id,
+        detail: parseJson(row.detail_json, {}),
+        ip: row.ip,
+        created_at: row.created_at,
+      })),
+      total,
+      page,
+      page_size: pageSize,
+    });
+  });
+
+  adminApi.get('/export/users.csv', (_req, res) => {
+    const rows = db.prepare(`SELECT uuid, username, nickname, phone, created_at, is_banned
+                             FROM users ORDER BY id`).all();
+    sendCsv(res, 'users.csv', ['uuid', 'username', 'nickname', 'phone', 'created_at', 'is_banned'], rows.map((row) => [
+      row.uuid, row.username, row.nickname, row.phone, row.created_at, row.is_banned,
+    ]));
+  });
+
+  adminApi.get('/export/messages.csv', (_req, res) => {
+    const rows = db.prepare(`SELECT m.id, m.chat_id, m.seq, u.username AS sender, m.type,
+                                    m.content_json, m.created_at, m.revoked_at
+                             FROM messages m JOIN users u ON u.id = m.sender_id ORDER BY m.id`).all();
+    sendCsv(res, 'messages.csv',
+      ['id', 'chat_id', 'seq', 'sender', 'type', 'content', 'created_at', 'is_revoked'],
+      rows.map((row) => [row.id, row.chat_id, row.seq, row.sender, row.type,
+        messagePreview(row.type, parseJson(row.content_json, {}), !!row.revoked_at), row.created_at, row.revoked_at ? 1 : 0]));
+  });
+
+  adminApi.get('/export/reports.csv', (_req, res) => {
+    const rows = db.prepare(`SELECT r.id, u.username AS reporter, r.target_type, r.target_id, r.reason,
+                                    r.description, r.status, r.created_at
+                             FROM reports r JOIN users u ON u.id = r.reporter_id ORDER BY r.id`).all();
+    sendCsv(res, 'reports.csv',
+      ['id', 'reporter', 'target_type', 'target_id', 'reason', 'description', 'status', 'created_at'],
+      rows.map((row) => [row.id, row.reporter, row.target_type, row.target_id, row.reason,
+        row.description, row.status, row.created_at]));
+  });
+
+  app.use('/api/admin', adminApi);
+  app.use('/api/admin', (_req, _res, next) => next(new HttpError(404, '管理接口不存在')));
 
   app.use('/api/v1', api);
   app.use('/api/v1', (_req, _res, next) => next(new HttpError(404, '接口不存在')));
