@@ -1,0 +1,21 @@
+.list[data-v-ff2267a5] {
+  background: #fff;
+}
+.meta[data-v-ff2267a5] {
+  flex: 1;
+  margin: 0 10px;
+  min-width: 0;
+}
+.name[data-v-ff2267a5] {
+  font-size: 16px;
+  color: var(--c-text);
+}
+.actions[data-v-ff2267a5] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.empty[data-v-ff2267a5] {
+  padding: 48px 16px;
+  text-align: center;
+}

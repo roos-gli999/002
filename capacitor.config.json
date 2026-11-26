@@ -1,0 +1,27 @@
+{
+  "appId": "com.xiangchenpao.replica",
+  "appName": "向晨跑",
+  "webDir": "web-source",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "appId": "com.xiangchenpao.replica"
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_icon_config_sample",
+      "iconColor": "#6C63FF",
+      "sound": "default"
+    },
+    "Badge": {
+      "persist": true,
+      "autoClear": true
+    },
+    "BiometricAuth": {
+      "androidBiometryStrength": "weak"
+    }
+  }
+}

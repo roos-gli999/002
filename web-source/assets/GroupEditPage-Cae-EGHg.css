@@ -1,0 +1,78 @@
+.form-card[data-v-5e9f9888] {
+  margin: 12px 16px 0;
+  padding: 4px 14px 12px;
+  background: #fff;
+  border-radius: 10px;
+}
+.field[data-v-5e9f9888] {
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(142, 154, 176, 0.18);
+}
+.field[data-v-5e9f9888]:last-child {
+  border-bottom: none;
+}
+.field-label[data-v-5e9f9888] {
+  font-size: 12px;
+  color: #8e9ab0;
+  margin-bottom: 6px;
+}
+.field-input[data-v-5e9f9888],
+.field-textarea[data-v-5e9f9888] {
+  width: 100%;
+  box-sizing: border-box;
+  border: none;
+  border-radius: 8px;
+  background: #8e9ab026;
+  font-size: 16px;
+  color: #0c1c33;
+  outline: none;
+}
+.field-input[data-v-5e9f9888] {
+  height: 42px;
+  padding: 0 12px;
+}
+.field-textarea[data-v-5e9f9888] {
+  padding: 10px 12px;
+  resize: vertical;
+  min-height: 72px;
+  line-height: 1.4;
+}
+.username-row[data-v-5e9f9888] {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.at[data-v-5e9f9888] {
+  color: #8e9ab0;
+  font-size: 16px;
+}
+.field-input.username[data-v-5e9f9888] {
+  flex: 1;
+}
+.field-hint[data-v-5e9f9888] {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #34c759;
+}
+.field-hint.err[data-v-5e9f9888] {
+  color: #ff3b30;
+}
+.block[data-v-5e9f9888] {
+  margin: 12px 0 0;
+}
+.switch-row[data-v-5e9f9888] {
+  justify-content: space-between;
+}
+.col[data-v-5e9f9888] {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 12px;
+}
+.hint[data-v-5e9f9888] {
+  font-size: 12px;
+}
+.empty[data-v-5e9f9888] {
+  padding: 40px 16px;
+  text-align: center;
+}

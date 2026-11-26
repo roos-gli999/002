@@ -1,0 +1,31 @@
+.block[data-v-b6156cae] {
+  margin: 10px 0;
+}
+.switch-row[data-v-b6156cae] {
+  justify-content: space-between;
+}
+.col[data-v-b6156cae] {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 12px;
+}
+.hint[data-v-b6156cae] {
+  font-size: 12px;
+}
+.danger[data-v-b6156cae] {
+  color: var(--c-danger);
+  justify-content: center;
+}
+.row[data-v-b6156cae] {
+  justify-content: space-between;
+}
+.menu-label[data-v-b6156cae] {
+  flex: 1;
+}
+.arrow[data-v-b6156cae] {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex-shrink: 0;
+}

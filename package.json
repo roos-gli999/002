@@ -1,0 +1,35 @@
+{
+  "name": "xcp-im-replica",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Recovered Xiangchenpao web frontend and self-hosted backend",
+  "scripts": {
+    "dev": "node serve.cjs web-source",
+    "dev:source": "node serve.cjs web-source",
+    "format:source": "prettier --write \"web-source/**/*.{js,css,html,json}\"",
+    "android:sync": "cap sync android",
+    "android:build": "npm run android:sync && cd android && gradlew.bat assembleDebug"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^7.6.11",
+    "prettier": "3.6.2",
+    "sharp": "^0.35.5"
+  },
+  "dependencies": {
+    "@aparajita/capacitor-biometric-auth": "^9.1.2",
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/browser": "^7.0.5",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/filesystem": "^7.1.9",
+    "@capacitor/haptics": "^7.0.5",
+    "@capacitor/keyboard": "^7.0.6",
+    "@capacitor/local-notifications": "^7.0.7",
+    "@capacitor/push-notifications": "^7.0.7",
+    "@capacitor/share": "^7.0.4",
+    "@capacitor/status-bar": "^7.0.6",
+    "@capawesome/capacitor-badge": "^7.0.1",
+    "@capgo/capacitor-updater": "^7.53.0"
+  }
+}

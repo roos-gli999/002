@@ -1,0 +1,21 @@
+{
+  "name": "xcp-im-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Self-hosted XCP IM API and WebSocket server",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test --test-concurrency=1 core.test.js"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.0.2",
+    "ws": "^8.18.3"
+  }
+}

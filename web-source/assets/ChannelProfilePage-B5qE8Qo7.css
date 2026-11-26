@@ -1,0 +1,106 @@
+.hero[data-v-4dce6ae4] {
+  padding: 24px 16px 16px;
+  text-align: center;
+  background: #fff;
+  margin-bottom: 10px;
+}
+.app-avatar.xl[data-v-4dce6ae4] {
+  width: 88px;
+  height: 88px;
+  margin: 0 auto 12px;
+  font-size: 32px;
+}
+.name-row[data-v-4dce6ae4] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.name[data-v-4dce6ae4] {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--c-text);
+}
+.official-badge[data-v-4dce6ae4] {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #3390ec;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-grid;
+  place-items: center;
+}
+.sub[data-v-4dce6ae4],
+.username[data-v-4dce6ae4] {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--c-subtext);
+}
+.username[data-v-4dce6ae4] {
+  color: #3390ec;
+}
+.quick-actions[data-v-4dce6ae4] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 0 16px 12px;
+}
+.quick-btn[data-v-4dce6ae4] {
+  border: none;
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #111;
+}
+.bio-box[data-v-4dce6ae4] {
+  padding: 14px 16px;
+  font-size: 15px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+.block[data-v-4dce6ae4] {
+  margin: 0 0 10px;
+}
+.value[data-v-4dce6ae4] {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--c-subtext);
+}
+.danger[data-v-4dce6ae4] {
+  color: var(--c-danger);
+  justify-content: center;
+}
+.bottom-bar[data-v-4dce6ae4] {
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+}
+.bottom-spacer[data-v-4dce6ae4] {
+  height: 24px;
+}
+.empty[data-v-4dce6ae4] {
+  padding: 48px 16px;
+  text-align: center;
+}
+.join-row[data-v-4dce6ae4] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 0.5px solid rgba(0, 0, 0, 0.06);
+}
+.join-row[data-v-4dce6ae4]:first-child {
+  border-top: none;
+}
+.join-meta[data-v-4dce6ae4] {
+  flex: 1;
+  min-width: 0;
+}
+.name[data-v-4dce6ae4] {
+  font-size: 15px;
+}

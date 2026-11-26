@@ -1,0 +1,23 @@
+.hint[data-v-bcb59d10] {
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: var(--c-subtext);
+  line-height: 1.45;
+}
+.warn[data-v-bcb59d10] {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f59e0b1f;
+  color: #92400e;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.field[data-v-bcb59d10] {
+  --background: #fff;
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+.mt[data-v-bcb59d10] {
+  margin-top: 16px;
+}

@@ -1,0 +1,57 @@
+.list[data-v-251a4f2a] {
+  padding: 8px 16px 24px;
+}
+.oa-item[data-v-251a4f2a] {
+  margin-bottom: 16px;
+}
+.time[data-v-251a4f2a] {
+  text-align: center;
+  font-size: 11px;
+  margin-bottom: 8px;
+}
+.card[data-v-251a4f2a] {
+  background: #fff;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.head[data-v-251a4f2a] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.name[data-v-251a4f2a] {
+  font-size: 14px;
+  color: #0c1c33;
+  font-weight: 500;
+}
+.text[data-v-251a4f2a] {
+  font-size: 13px;
+  color: #8e9ab0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.media[data-v-251a4f2a] {
+  margin-top: 10px;
+  max-width: 100%;
+  border-radius: 6px;
+}
+.file-row[data-v-251a4f2a] {
+  margin-top: 8px;
+  font-size: 13px;
+}
+.link[data-v-251a4f2a] {
+  display: inline-block;
+  margin-top: 10px;
+  color: #6c63ff;
+  font-size: 13px;
+  text-decoration: none;
+}
+.empty[data-v-251a4f2a],
+.load-more[data-v-251a4f2a] {
+  text-align: center;
+  padding: 24px 16px;
+}
+.load-more[data-v-251a4f2a] {
+  cursor: pointer;
+}

@@ -1,0 +1,39 @@
+.block[data-v-46e28a76] {
+  margin-top: 10px;
+  background: #fff;
+}
+.item[data-v-46e28a76] {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 74px;
+  padding: 0 16px;
+  border-bottom: 0.5px solid #e8eaef;
+}
+.item[data-v-46e28a76]:last-child {
+  border-bottom: none;
+}
+.icon[data-v-46e28a76] {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.meta[data-v-46e28a76] {
+  flex: 1;
+  min-width: 0;
+}
+.title[data-v-46e28a76] {
+  font-size: 17px;
+  color: var(--c-text);
+}
+.sub[data-v-46e28a76] {
+  margin-top: 4px;
+  font-size: 12px;
+}
+.arrow[data-v-46e28a76] {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex-shrink: 0;
+}

@@ -1,0 +1,51 @@
+.search-wrap[data-v-0e1cd3e7] {
+  padding: 12px 14px 4px;
+}
+.search[data-v-0e1cd3e7] {
+  width: 100%;
+  box-sizing: border-box;
+  border: none;
+  border-radius: 12px;
+  background: #fff;
+  padding: 12px 14px;
+  font-size: 16px;
+}
+.cat[data-v-0e1cd3e7] {
+  margin-top: 8px;
+}
+.cat-title[data-v-0e1cd3e7] {
+  padding: 10px 18px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #8e8e93;
+}
+.faq-row[data-v-0e1cd3e7] {
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+.q-wrap[data-v-0e1cd3e7] {
+  flex: 1;
+  min-width: 0;
+  padding-right: 8px;
+}
+.q[data-v-0e1cd3e7] {
+  font-size: 16px;
+  color: #111;
+  font-weight: 500;
+}
+.a[data-v-0e1cd3e7] {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.app-arrow.open[data-v-0e1cd3e7] {
+  transform: rotate(90deg);
+}
+.empty[data-v-0e1cd3e7] {
+  padding: 40px 20px;
+  text-align: center;
+}

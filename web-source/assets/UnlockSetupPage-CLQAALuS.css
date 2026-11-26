@@ -1,0 +1,24 @@
+.card[data-v-f28bda8f] {
+  margin: 12px 10px 0;
+  background: #fff;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.row[data-v-f28bda8f] {
+  height: 60px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.label[data-v-f28bda8f] {
+  font-size: 17px;
+  color: var(--c-text);
+}
+.divider[data-v-f28bda8f] {
+  height: 0.5px;
+  margin-left: 26px;
+  margin-right: 10px;
+  background: #e8eaef;
+}

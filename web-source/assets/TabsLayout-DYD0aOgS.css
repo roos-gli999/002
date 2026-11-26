@@ -1,0 +1,84 @@
+.tabs-page[data-v-0630759b] {
+  --background: #f7f7f7;
+}
+.fx-tab-bar[data-v-0630759b] {
+  --background: transparent;
+  --border: 0;
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  height: 80px;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 7px 8px;
+  border-radius: 40px;
+  background: #fffffff0;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 12px 28px #0000001a;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  contain: none;
+  z-index: 30;
+}
+.fx-tab-btn[data-v-0630759b] {
+  --padding-top: 0;
+  --padding-bottom: 0;
+  --padding-start: 0;
+  --padding-end: 0;
+  --color: #111111;
+  --color-selected: #111111;
+  --ripple-color: transparent;
+  max-width: none;
+  background: transparent;
+}
+.tab-inner[data-v-0630759b] {
+  width: 100%;
+  height: 66px;
+  border-radius: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.tab-inner.active[data-v-0630759b] {
+  background: #f0f0f2;
+}
+.tab-icon-wrap[data-v-0630759b] {
+  position: relative;
+  width: 26px;
+  height: 26px;
+}
+.tab-badge[data-v-0630759b] {
+  position: absolute;
+  top: -6px;
+  right: -14px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #ff453a;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  box-sizing: border-box;
+}
+.tab-label[data-v-0630759b] {
+  font-size: 12px;
+  line-height: 1.1;
+  font-weight: 500;
+  color: #111;
+}
+.tab-inner.active .tab-label[data-v-0630759b] {
+  font-weight: 700;
+  color: #111;
+}
+.portal-icon[data-v-0630759b] {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  object-fit: cover;
+}

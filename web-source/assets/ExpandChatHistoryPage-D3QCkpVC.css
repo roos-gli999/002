@@ -1,0 +1,28 @@
+.list[data-v-5ea16908] {
+  background: #fff;
+}
+.item[data-v-5ea16908] {
+  padding: 12px 16px;
+  border-bottom: 0.5px solid #f0f2f5;
+  cursor: pointer;
+}
+.name[data-v-5ea16908] {
+  font-size: 14px;
+  font-weight: 500;
+}
+.content[data-v-5ea16908] {
+  margin-top: 4px;
+  font-size: 14px;
+}
+.time[data-v-5ea16908] {
+  margin-top: 4px;
+  font-size: 12px;
+}
+.empty[data-v-5ea16908],
+.load-more[data-v-5ea16908] {
+  text-align: center;
+  padding: 24px 16px;
+}
+[data-v-5ea16908] .hl {
+  color: #6c63ff;
+}

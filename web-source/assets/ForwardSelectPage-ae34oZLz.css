@@ -1,0 +1,94 @@
+.header-tools[data-v-6ff0e54d] {
+  background: #fff;
+  padding: 0 16px 10px;
+}
+.header-tools ion-searchbar[data-v-6ff0e54d] {
+  --background: rgba(142, 154, 176, 0.15);
+  --border-radius: 6px;
+  --box-shadow: none;
+  --placeholder-color: #8e9ab0;
+  --placeholder-opacity: 1;
+  --icon-color: #8e9ab0;
+  --color: #8e9ab0;
+  padding: 0 0 8px;
+  min-height: 36px;
+}
+.header-tools ion-searchbar[data-v-6ff0e54d] .searchbar-input-container {
+  height: 36px;
+  min-height: 36px;
+}
+.header-tools ion-searchbar[data-v-6ff0e54d] input.searchbar-input {
+  height: 36px;
+  min-height: 36px;
+  font-size: 17px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.tabs[data-v-6ff0e54d] {
+  margin: 0;
+  width: 100%;
+  --background: rgba(142, 154, 176, 0.15);
+}
+.send-btn[data-v-6ff0e54d] {
+  --color: var(--c-primary, #6c63ff);
+  font-size: 14px;
+  font-weight: 500;
+}
+.send-btn[data-v-6ff0e54d]::part(native) {
+  font-size: 14px;
+}
+.send-btn[disabled][data-v-6ff0e54d] {
+  opacity: 0.4;
+}
+.tip[data-v-6ff0e54d] {
+  padding: 12px 16px 8px;
+  font-size: 13px;
+  color: #8e9ab0;
+  line-height: 1.4;
+}
+.remark-box[data-v-6ff0e54d] {
+  background: #fff;
+  margin: 0 0 8px;
+}
+.remark-item[data-v-6ff0e54d] {
+  --padding-start: 16px;
+  --inner-padding-end: 16px;
+  --background: #fff;
+}
+.list[data-v-6ff0e54d] {
+  background: #fff;
+}
+.row[data-v-6ff0e54d] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 16px;
+  background: #fff;
+  cursor: pointer;
+}
+.row + .row[data-v-6ff0e54d] {
+  border-top: 0.5px solid #f0f2f5;
+}
+.check[data-v-6ff0e54d] {
+  flex-shrink: 0;
+  margin: 0;
+  --size: 22px;
+  --checkbox-background-checked: var(--c-primary, #6c63ff);
+  --border-radius: 50%;
+  --border-width: 1.5px;
+  --border-color: #c5ccd6;
+}
+.name[data-v-6ff0e54d] {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  color: #0c1c33;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.empty[data-v-6ff0e54d] {
+  text-align: center;
+  padding: 48px 16px;
+}

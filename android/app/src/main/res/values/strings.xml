@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">向晨跑</string>
+    <string name="title_activity_main">向晨跑</string>
+    <string name="package_name">com.xiangchenpao.replica</string>
+    <string name="custom_url_scheme">com.xiangchenpao.replica</string>
+</resources>

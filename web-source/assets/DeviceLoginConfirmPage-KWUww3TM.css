@@ -1,0 +1,43 @@
+.center[data-v-10fd46bc] {
+  padding: 48px 24px;
+  text-align: center;
+}
+.err[data-v-10fd46bc] {
+  color: #ff453a;
+  margin-bottom: 16px;
+}
+.card[data-v-10fd46bc] {
+  margin: 32px 20px;
+  padding: 28px 20px;
+  border-radius: 16px;
+  background: var(--ion-card-background, #fff);
+  text-align: center;
+}
+.icon-wrap[data-v-10fd46bc] {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 16px;
+  border-radius: 20px;
+  background: #3390ec1f;
+  display: grid;
+  place-items: center;
+}
+.title[data-v-10fd46bc] {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--c-text);
+}
+.meta[data-v-10fd46bc] {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--c-text);
+}
+.meta.muted[data-v-10fd46bc] {
+  color: var(--c-subtext);
+}
+.actions[data-v-10fd46bc] {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

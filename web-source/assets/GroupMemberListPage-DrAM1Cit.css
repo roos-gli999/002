@@ -1,0 +1,64 @@
+.tip[data-v-72e2f3dd] {
+  padding: 10px 16px;
+  font-size: 13px;
+}
+.list[data-v-72e2f3dd] {
+  background: #fff;
+}
+.label[data-v-72e2f3dd] {
+  margin-left: 12px;
+  flex: 1;
+  min-width: 0;
+}
+.name-row[data-v-72e2f3dd] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.name[data-v-72e2f3dd] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.badge[data-v-72e2f3dd] {
+  flex-shrink: 0;
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid #8e9ab0;
+  color: #8e9ab0;
+}
+.badge.owner[data-v-72e2f3dd] {
+  border-color: #ff9831;
+  color: #ff9831;
+}
+.badge.admin[data-v-72e2f3dd] {
+  border-color: #6c63ff;
+  color: #6c63ff;
+}
+.ops[data-v-72e2f3dd] {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.kick[data-v-72e2f3dd],
+.pick[data-v-72e2f3dd] {
+  font-size: 14px;
+  padding: 4px 8px;
+}
+.kick[data-v-72e2f3dd] {
+  color: var(--c-danger);
+}
+.kick.mute[data-v-72e2f3dd] {
+  color: #6c63ff;
+}
+.pick[data-v-72e2f3dd] {
+  color: var(--c-primary);
+}
+.empty[data-v-72e2f3dd],
+.load-more[data-v-72e2f3dd] {
+  text-align: center;
+  padding: 24px 16px;
+}

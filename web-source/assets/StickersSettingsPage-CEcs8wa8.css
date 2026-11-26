@@ -1,0 +1,138 @@
+.tabs[data-v-c0c85b33] {
+  display: flex;
+  gap: 0;
+  margin: 0 16px 8px;
+  background: #f2f2f7;
+  border-radius: 10px;
+  padding: 3px;
+}
+.tab[data-v-c0c85b33] {
+  flex: 1;
+  border: none;
+  background: transparent;
+  border-radius: 8px;
+  height: 32px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #8e8e93;
+  font-family: inherit;
+  cursor: pointer;
+}
+.tab.on[data-v-c0c85b33] {
+  background: #fff;
+  color: #111;
+  box-shadow: 0 1px 3px #00000014;
+}
+.section-title[data-v-c0c85b33] {
+  padding: 18px 20px 8px;
+  font-size: 13px;
+  color: var(--c-subtext);
+}
+.block[data-v-c0c85b33] {
+  margin: 0 0 10px;
+}
+.mt[data-v-c0c85b33] {
+  margin-top: 16px;
+}
+.switch-row[data-v-c0c85b33] {
+  justify-content: space-between;
+}
+.col[data-v-c0c85b33] {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 12px;
+}
+.hint[data-v-c0c85b33] {
+  font-size: 12px;
+}
+.emoji-row[data-v-c0c85b33] {
+  margin: 0 16px 8px;
+  padding: 14px;
+  background: #fff;
+  border-radius: 18px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+.emoji[data-v-c0c85b33] {
+  border: none;
+  background: transparent;
+  font-size: 26px;
+  cursor: pointer;
+  padding: 4px;
+}
+.pack-row[data-v-c0c85b33] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: #fff;
+  border-bottom: 0.5px solid #f0f2f5;
+}
+.pack-preview[data-v-c0c85b33] {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #f2f2f7;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.pack-preview img[data-v-c0c85b33] {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pack-meta[data-v-c0c85b33] {
+  flex: 1;
+  min-width: 0;
+}
+.pack-name[data-v-c0c85b33] {
+  font-size: 16px;
+  font-weight: 500;
+  color: #111;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.badge[data-v-c0c85b33] {
+  font-size: 11px;
+  color: #6366f1;
+  background: #6366f11f;
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-weight: 600;
+}
+.more[data-v-c0c85b33],
+.install[data-v-c0c85b33] {
+  border: none;
+  background: transparent;
+  font-size: 20px;
+  color: #8e8e93;
+  cursor: pointer;
+  font-family: inherit;
+}
+.install[data-v-c0c85b33] {
+  background: var(--c-primary, #6366f1);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 6px 12px;
+}
+.empty[data-v-c0c85b33] {
+  text-align: center;
+  padding: 32px 16px;
+  color: #8e8e93;
+}
+.link[data-v-c0c85b33] {
+  border: none;
+  background: transparent;
+  color: var(--c-primary, #6366f1);
+  font-size: 15px;
+  cursor: pointer;
+  font-family: inherit;
+}

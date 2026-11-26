@@ -1,0 +1,67 @@
+.wrap[data-v-e66650ff] {
+  padding-bottom: 24px;
+}
+.base-card[data-v-e66650ff] {
+  margin: 10px;
+  padding: 10px 8px;
+  background: #fff;
+  border-radius: 6px;
+  display: flex;
+  gap: 8px;
+}
+.person[data-v-e66650ff] {
+  width: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.app-avatar.add[data-v-e66650ff] {
+  background: #f0f2f5;
+  color: #8e9ab0;
+  font-size: 22px;
+  font-weight: 400;
+}
+.name[data-v-e66650ff] {
+  margin-top: 8px;
+  font-size: 14px;
+  max-width: 60px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+.block[data-v-e66650ff] {
+  margin-top: 10px;
+}
+.switch-row[data-v-e66650ff] {
+  justify-content: space-between;
+}
+.col[data-v-e66650ff] {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hint[data-v-e66650ff] {
+  font-size: 12px;
+}
+.value[data-v-e66650ff] {
+  color: var(--c-subtext);
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.danger[data-v-e66650ff] {
+  color: var(--c-danger);
+  justify-content: center;
+}
+.hidden-input[data-v-e66650ff] {
+  display: none;
+}
+.between[data-v-e66650ff] {
+  justify-content: space-between;
+}
+.empty[data-v-e66650ff] {
+  padding: 48px 16px;
+  text-align: center;
+}

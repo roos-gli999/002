@@ -1,0 +1,22 @@
+# 依赖与构建产物
+node_modules/
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+
+# 运行时数据（数据库、上传文件、自动生成的密钥）
+server/data/
+server/.jwt-secret
+
+# 原始 APK 解包内容（体积大，仅作参考）
+apk_raw/
+
+# 未美化的原始 dist（与 web-source 内容重复）
+web/
+
+# 临时文件
+*.log
+.DS_Store

@@ -1,0 +1,39 @@
+.list[data-v-1f774348] {
+  background: #fff;
+}
+.item[data-v-1f774348] {
+  padding: 14px 16px;
+  border-bottom: 0.5px solid rgba(0, 0, 0, 0.06);
+}
+.top[data-v-1f774348] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.chat[data-v-1f774348] {
+  font-size: 13px;
+  font-weight: 600;
+  color: #6366f1;
+}
+.rm[data-v-1f774348] {
+  border: none;
+  background: transparent;
+  color: #ff453a;
+  font-size: 13px;
+}
+.preview[data-v-1f774348] {
+  margin-top: 6px;
+  font-size: 15px;
+  color: #111;
+  line-height: 1.4;
+  word-break: break-word;
+}
+.meta[data-v-1f774348] {
+  margin-top: 6px;
+  font-size: 12px;
+}
+.empty[data-v-1f774348] {
+  padding: 64px 24px;
+  text-align: center;
+}

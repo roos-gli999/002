@@ -1,0 +1,27 @@
+.block[data-v-59de1e4c] {
+  margin: 10px 0;
+}
+.switch-row[data-v-59de1e4c],
+.between[data-v-59de1e4c] {
+  justify-content: space-between;
+}
+.col[data-v-59de1e4c] {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 12px;
+}
+.hint[data-v-59de1e4c] {
+  font-size: 12px;
+}
+.value[data-v-59de1e4c] {
+  color: var(--c-subtext);
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.empty[data-v-59de1e4c] {
+  text-align: center;
+  padding: 48px 16px;
+}
