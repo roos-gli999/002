@@ -3,7 +3,7 @@
 const isNative =
   window.location.protocol === "capacitor:" ||
   (window.location.hostname === "localhost" && !window.location.port);
-const nativeApiOrigin = "http://172.20.10.2:48180";
+const nativeApiOrigin = "https://www.zhujimantou.top";
 const webApiOrigin = `${window.location.protocol}//${window.location.hostname}:48180`;
 
 window.__XCP_CONFIG__ = Object.assign(
